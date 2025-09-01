@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Medical Diagnosis System</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+        /* Custom CSS */
+        :root {
+            --primary: #1e40af;
+            --primary-dark: #1e3a8a;
+            --secondary: #3b82f6;
+            --secondary-light: #93c5fd;
+            --accent: #ef4444;
+            --text-light: #f8fafc;
+            --text-dark: #1e293b;
+            --background-light: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+            background-color: var(--background-light);
+        }
+
+        .hero-gradient {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        }
+
+        .service-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .service-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--accent);
+        }
+
+        .button-primary {
+            background-color: var(--primary);
+            color: var(--text-light);
+            transition: all 0.3s ease;
+        }
+
+        .button-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(30, 64, 175, 0.3);
+        }
+
+        .button-accent {
+            background-color: var(--accent);
+            color: var(--text-light);
+            transition: all 0.3s ease;
+        }
+
+        .button-accent:hover {
+            background-color: #dc2626;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        .nav-link {
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            left: 0;
+            background-color: var(--secondary-light);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .results-container {
+            border-left: 4px solid var(--secondary);
+            background-color: #f0f9ff;
+        }
+
+        .section-title {
+            position: relative;
+            display: inline-block;
+            z-index: 1;
+        }
+
+        .section-title::before {
+            content: '';
+            position: absolute;
+            height: 8px;
+            width: 100%;
+            bottom: 4px;
+            left: 0;
+            background-color: var(--secondary-light);
+            z-index: -1;
+            opacity: 0.6;
+        }
+
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+    </style>
+</head>
+
+<body class="font-sans text-gray-800">
+
+    <!-- Header -->
+    <header class="hero-gradient text-white shadow-lg">
+        <div class="container mx-auto px-6 py-6">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center">
+                    <i class="fas fa-heartbeat text-3xl mr-3"></i>
+                    <h1 class="text-3xl font-bold">MediDiagnosis</h1>
+                </div>
+                <div class="md:hidden">
+                    <button id="menu-toggle" class="focus:outline-none">
+                        <i class="fas fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Navigation -->
+            <nav id="mobile-menu" class="hidden mt-4 md:hidden">
+                <ul class="flex flex-col space-y-3">
+                    <li><a href="/" class="block py-2 nav-link">Home</a></li>
+                    <li><a href="/about" class="block py-2 nav-link">About</a></li>
+                    <li><a href="/contact" class="block py-2 nav-link">Contact</a></li>
+                    <li><a href="/blog" class="block py-2 nav-link">Blog</a></li>
+                    {% if 'user_id' in session %}
+                        <li><a href="/profile" class="block py-2 nav-link">Profile</a></li>
+                        <li><a href="/blood_donation" class="block py-2 nav-link">Blood Donation</a></li>
+                        <li><a href="/appointment_schedule" class="block py-2 nav-link">Appointments</a></li>
+                        {% if session.get('user_id') in users_db and users_db[session['user_id']]['role'] == 'admin' %}
+                            <li><a href="/admin" class="block py-2 nav-link">Admin Dashboard</a></li>
+                        {% endif %}
+                        <li><a href="/logout" class="block py-2 nav-link">Logout</a></li>
+                    {% else %}
+                        <li><a href="/login" class="block py-2 nav-link">Login</a></li>
+                        <li><a href="/signup" class="block py-2 nav-link">Sign Up</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+
+            <!-- Desktop Navigation -->
+            <nav class="hidden md:block mt-4">
+                <ul class="flex justify-center space-x-8">
+                    <li><a href="/" class="hover:text-blue-200 transition nav-link">Home</a></li>
+                    <li><a href="/about" class="hover:text-blue-200 transition nav-link">About</a></li>
+                    <li><a href="/contact" class="hover:text-blue-200 transition nav-link">Contact</a></li>
+                    <li><a href="/blog" class="hover:text-blue-200 transition nav-link">Blog</a></li>
+                    <li><a href="/chatbot" class="hover:text-blue-200 transition nav-link flex items-center">
+    <i class="fas fa-robot mr-2"></i>Chat Assistant
+</a></li>
+                    {% if 'user_id' in session %}
+                        <li><a href="/profile" class="hover:text-blue-200 transition nav-link">Profile</a></li>
+                        <li><a href="/blood_donation" class="hover:text-blue-200 transition nav-link">Blood Donation</a></li>
+                        <li><a href="/appointment_schedule" class="hover:text-blue-200 transition nav-link">Appointments</a></li>
+                        {% if session.get('user_id') in users_db and users_db[session['user_id']]['role'] == 'admin' %}
+                            <li><a href="/admin" class="hover:text-blue-200 transition nav-link">Admin Dashboard</a></li>
+                        {% endif %}
+                        <li><a href="/logout" class="hover:text-blue-200 transition nav-link">Logout</a></li>
+                    {% else %}
+                        <li><a href="/login" class="hover:text-blue-200 transition nav-link">Login</a></li>
+                        <li><a href="/signup" class="hover:text-blue-200 transition nav-link">Sign Up</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="bg-white py-16">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row items-center">
+                <div class="md:w-1/2 mb-10 md:mb-0">
+                    <h2 class="text-4xl font-bold mb-6 text-gray-800">Your Health, <span class="text-blue-600">Our Priority</span></h2>
+                    <p class="text-lg text-gray-600 mb-8">Get instant medical diagnosis based on your symptoms using our advanced AI-powered system. We're here to help you understand your health better.</p>
+                    <div class="flex flex-wrap gap-4">
+                        <button class="button-primary px-8 py-3 rounded-full font-medium shadow-md flex items-center"
+                            onclick="document.getElementById('diagnosis-section').scrollIntoView({behavior: 'smooth'});">
+                            <i class="fas fa-stethoscope mr-2"></i> Get Diagnosis
+                        </button>
+                        <a href="/about">
+                            <button class="bg-gray-200 text-gray-800 px-8 py-3 rounded-full font-medium shadow-md hover:bg-gray-300 transition flex items-center">
+                                <i class="fas fa-info-circle mr-2"></i> Learn More
+                            </button>
+                        </a>
+                    </div>
+                </div>
+                <div class="md:w-1/2">
+                    <img src="/api/placeholder/600/400" alt="Medical Diagnosis Illustration" class="rounded-xl shadow-lg">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container mx-auto px-6 mt-4">
+                {% for category, message in messages %}
+                    <div class="p-4 rounded-md text-white mb-4 flex items-center justify-between {{ 'bg-green-500' if category == 'success' else 'bg-red-500' }}">
+                        <div class="flex items-center">
+                            <i class="{{ 'fas fa-check-circle' if category == 'success' else 'fas fa-exclamation-circle' }} mr-2"></i>
+                            {{ message }}
+                        </div>
+                        <button onclick="this.parentElement.remove()" class="focus:outline-none">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Services Section -->
+    <section class="container mx-auto px-6 py-16">
+        <h2 class="text-3xl font-bold text-center mb-12 section-title">Our Medical Services</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- Service 1 -->
+            <div class="service-card bg-white p-6 rounded-lg shadow-md">
+                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+                    <i class="fas fa-heartbeat text-blue-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-3 text-gray-800">Medical Diagnosis</h3>
+                <p class="text-gray-600 mb-4">Get an instant preliminary diagnosis based on your symptoms using our AI-powered system.</p>
+                <button class="button-primary px-5 py-2 rounded-lg flex items-center text-sm"
+                    onclick="document.getElementById('diagnosis-section').scrollIntoView({behavior: 'smooth'});">
+                    <i class="fas fa-arrow-right mr-2"></i> Try Now
+                </button>
+            </div>
+
+            <!-- Service 2 -->
+            <div class="service-card bg-white p-6 rounded-lg shadow-md">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
+                    <i class="fas fa-tint text-red-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-3 text-gray-800">Blood Donation</h3>
+                <p class="text-gray-600 mb-4">Check your eligibility for blood donation and find nearby donation centers in your area.</p>
+                {% if 'user_id' in session %}
+                    <a href="/blood_donation">
+                        <button class="button-primary px-5 py-2 rounded-lg flex items-center text-sm">
+                            <i class="fas fa-arrow-right mr-2"></i> Check Eligibility
+                        </button>
+                    </a>
+                {% else %}
+                    <a href="/login?next=/blood_donation">
+                        <button class="button-primary px-5 py-2 rounded-lg flex items-center text-sm">
+                            <i class="fas fa-sign-in-alt mr-2"></i> Login to Access
+                        </button>
+                    </a>
+                {% endif %}
+            </div>
+
+            <!-- Service 3 -->
+            <div class="service-card bg-white p-6 rounded-lg shadow-md">
+                <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                    <i class="fas fa-calendar-check text-green-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-3 text-gray-800">Appointment Scheduler</h3>
+                <p class="text-gray-600 mb-4">Schedule appointments with qualified healthcare professionals in your area.</p>
+                {% if 'user_id' in session %}
+                    <a href="/appointment_schedule">
+                        <button class="button-primary px-5 py-2 rounded-lg flex items-center text-sm">
+                            <i class="fas fa-arrow-right mr-2"></i> Schedule Now
+                        </button>
+                    </a>
+                {% else %}
+                    <a href="/login?next=/appointment_schedule">
+                        <button class="button-primary px-5 py-2 rounded-lg flex items-center text-sm">
+                            <i class="fas fa-sign-in-alt mr-2"></i> Login to Access
+                        </button>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Statistics Section -->
+    <section class="bg-blue-900 text-white py-16">
+        <div class="container mx-auto px-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-center">
+                <div>
+                    <div class="text-4xl font-bold mb-2">12,000+</div>
+                    <div class="text-blue-300">Successful Diagnoses</div>
+                </div>
+                <div>
+                    <div class="text-4xl font-bold mb-2">98%</div>
+                    <div class="text-blue-300">Accuracy Rate</div>
+                </div>
+                <div>
+                    <div class="text-4xl font-bold mb-2">5,000+</div>
+                    <div class="text-blue-300">Registered Users</div>
+                </div>
+                <div>
+                    <div class="text-4xl font-bold mb-2">24/7</div>
+                    <div class="text-blue-300">Available Support</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Diagnosis Section -->
+    <section id="diagnosis-section" class="py-16 scroll-mt-16">
+        <div class="container mx-auto px-6">
+            <h2 class="text-3xl font-bold text-center mb-12 section-title">Medical Diagnosis Tool</h2>
+
+            <div class="bg-white shadow-xl rounded-xl overflow-hidden max-w-4xl mx-auto">
+                <div class="bg-blue-900 text-white p-6">
+                    <h3 class="text-xl font-bold flex items-center">
+                        <i class="fas fa-stethoscope mr-2"></i>
+                        Enter Your Symptoms
+                    </h3>
+                    <p class="text-blue-200 mt-2">Our AI will analyze your symptoms and provide a preliminary diagnosis</p>
+                </div>
+
+                <div class="p-8">
+                    <form action="/predict" method="POST" class="space-y-6">
+                        <div>
+                            <label for="symptoms" class="block font-medium text-gray-700 mb-2">
+                                <i class="fas fa-notes-medical mr-2"></i>Symptoms (comma separated):
+                            </label>
+                            <input type="text" id="symptoms" name="symptoms" required
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                placeholder="e.g. headache, fever, cough">
+                            <p class="text-sm text-gray-500 mt-2">
+                                <i class="fas fa-info-circle mr-1"></i> Be as specific as possible with your symptoms for better accuracy
+                            </p>
+                        </div>
+                        <button type="submit" class="button-accent w-full py-3 rounded-lg font-medium shadow-md flex items-center justify-center pulse-animation">
+                            <i class="fas fa-search mr-2"></i> Get Diagnosis
+                        </button>
+                    </form>
+
+                    {% if predicted_disease %}
+                        <div class="mt-10 results-container p-6 rounded-lg">
+                            <h3 class="text-2xl font-bold text-blue-900 mb-6 flex items-center">
+                                <i class="fas fa-clipboard-check mr-3"></i> Diagnosis Results
+                            </h3>
+
+                            <div class="bg-white p-4 rounded-lg shadow-sm mb-4">
+                                <h4 class="font-bold text-lg mb-1">Predicted Condition:</h4>
+                                <p class="text-xl font-semibold text-red-600">{{ predicted_disease }}</p>
+                            </div>
+
+                            <div class="bg-white p-4 rounded-lg shadow-sm mb-4">
+                                <h4 class="font-bold text-lg mb-1 flex items-center">
+                                    <i class="fas fa-info-circle mr-2 text-blue-500"></i> Description
+                                </h4>
+                                <p class="text-gray-700">{{ dis_des }}</p>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                                <div class="bg-white p-4 rounded-lg shadow-sm">
+                                    <h4 class="font-bold text-lg mb-3 flex items-center">
+                                        <i class="fas fa-shield-virus mr-2 text-green-600"></i> Precautions
+                                    </h4>
+                                    <ul class="space-y-2">
+                                        {% for precaution in my_precautions %}
+                                            {% if precaution %}
+                                                <li class="flex items-start">
+                                                    <span class="inline-block w-5 h-5 bg-green-100 rounded-full flex-shrink-0 flex items-center justify-center mr-2 mt-1">
+                                                        <i class="fas fa-check text-xs text-green-600"></i>
+                                                    </span>
+                                                    {{ precaution }}
+                                                </li>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+
+                                <div class="bg-white p-4 rounded-lg shadow-sm">
+                                    <h4 class="font-bold text-lg mb-3 flex items-center">
+                                        <i class="fas fa-pills mr-2 text-blue-600"></i> Recommended Medications
+                                    </h4>
+                                    <ul class="space-y-2">
+                                        {% for med in medications %}
+                                            <li class="flex items-start">
+                                                <span class="inline-block w-5 h-5 bg-blue-100 rounded-full flex-shrink-0 flex items-center justify-center mr-2 mt-1">
+                                                    <i class="fas fa-capsules text-xs text-blue-600"></i>
+                                                </span>
+                                                {{ med }}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-4 rounded-lg shadow-sm mt-4">
+                                <h4 class="font-bold text-lg mb-3 flex items-center">
+                                    <i class="fas fa-utensils mr-2 text-yellow-600"></i> Recommended Diet
+                                </h4>
+                                <ul class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                    {% for diet in my_diet %}
+                                        <li class="flex items-start">
+                                            <span class="inline-block w-5 h-5 bg-yellow-100 rounded-full flex-shrink-0 flex items-center justify-center mr-2 mt-1">
+                                                <i class="fas fa-apple-alt text-xs text-yellow-600"></i>
+                                            </span>
+                                            {{ diet }}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+
+                            <div class="mt-8 text-center">
+                                <p class="text-sm text-gray-600 mb-4">
+                                    <i class="fas fa-exclamation-circle mr-1"></i> This is a preliminary diagnosis. Please consult with a healthcare professional for proper medical advice.
+                                </p>
+                                {% if 'user_id' in session %}
+                                    <a href="/appointment_schedule">
+                                        <button class="button-primary px-6 py-2 rounded-lg flex items-center mx-auto">
+                                            <i class="fas fa-calendar-alt mr-2"></i> Schedule a Consultation
+                                        </button>
+                                    </a>
+                                {% else %}
+                                    <a href="/login?next=/appointment_schedule">
+                                        <button class="button-primary px-6 py-2 rounded-lg flex items-center mx-auto">
+                                            <i class="fas fa-sign-in-alt mr-2"></i> Login to Schedule a Consultation
+                                        </button>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section class="bg-gray-100 py-16">
+        <div class="container mx-auto px-6">
+            <h2 class="text-3xl font-bold text-center mb-12 section-title">What Our Users Say</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Testimonial 1 -->
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-blue-200 rounded-full flex items-center justify-center mr-4">
+                            <span class="text-blue-700 font-bold">JD</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold">John Doe</h4>
+                            <div class="text-yellow-400 flex">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 italic">"This diagnosis tool helped me understand my symptoms before visiting the doctor. The accuracy was impressive!"</p>
+                </div>
+
+                <!-- Testimonial 2 -->
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-green-200 rounded-full flex items-center justify-center mr-4">
+                            <span class="text-green-700 font-bold">JS</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold">Jane Smith</h4>
+                            <div class="text-yellow-400 flex">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star-half-alt"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 italic">"I was able to schedule an appointment quickly after getting my diagnosis. The whole process was seamless and efficient."</p>
+                </div>
+
+                <!-- Testimonial 3 -->
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 bg-purple-200 rounded-full flex items-center justify-center mr-4">
+                            <span class="text-purple-700 font-bold">RJ</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold">Robert Johnson</h4>
+                            <div class="text-yellow-400 flex">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 italic">"The dietary recommendations were particularly helpful. I've seen improvement in my condition by following them. Thank you!"</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="bg-blue-900 text-white py-16">
+        <div class="container mx-auto px-6 text-center">
+            <h2 class="text-3xl font-bold mb-6">Ready to Take Control of Your Health?</h2>
+            <p class="text-xl text-blue-200 mb-8 max-w-2xl mx-auto">Join thousands of users who trust our medical diagnosis system for initial health assessments and recommendations.</p>
+            <div class="flex flex-wrap justify-center gap-4">
+                {% if 'user_id' in session %}
+                    <button class="bg-white text-blue-900 px-8 py-3 rounded-full font-medium shadow-md hover:bg-gray-100 transition flex items-center"
+                        onclick="document.getElementById('diagnosis-section').scrollIntoView({behavior: 'smooth'});">
+                        <i class="fas fa-stethoscope mr-2"></i> Try Diagnosis Now
+                    </button>
+                {% else %}
+                    <a href="/signup">
+                        <button class="bg-white text-blue-900 px-8 py-3 rounded-full font-medium shadow-md hover:bg-gray-100 transition flex items-center">
+                            <i class="fas fa-user-plus mr-2"></i> Sign Up Free
+                        </button>
+                    </a>
+                    <a href="/login">
+                        <button class="bg-transparent border-2 border-white px-8 py-3 rounded-full font-medium hover:bg-white hover:text-blue-900 transition flex items-center">
+                            <i class="fas fa-sign-in-alt mr-2"></i> Login
+                        </button>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="container mx-auto px-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Column 1 -->
+                <div>
+                    <h3 class="text-xl font-bold mb-4 flex items-center">
+                        <i class="fas fa-heartbeat mr-2"></i> MediDiagnosis
+                    </h3>
+                    <p class="text-gray-400 mb-4">Your trusted partner for preliminary medical diagnoses and health information.</p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i class="fab fa-linkedin-in"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Column 2 -->
+                <div>
+                    <h3 class="text-lg font-bold mb-4">Quick Links</h3>
+                    <ul class="space-y-2">
+                        <li><a href="/" class="text-gray-400 hover:text-white transition">Home</a></li>
+                        <li><a href="/about" class="text-gray-400 hover:text-white transition">About</a></li>
+                        <li><a href="/contact" class="text-gray-400 hover:text-white transition">Contact</a></li>
+                        <li><a href="/blog" class="text-gray-400 hover:text-white transition">Blog</a></li>
+                        <li><a href="/faq" class="text-gray-400 hover:text-white transition">FAQ</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 3 -->
+                <div>
+                    <h3 class="text-lg font-bold mb-4">Services</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#diagnosis-section" class="text-gray-400 hover:text-white transition">Medical Diagnosis</a></li>
+                        <li><a href="/blood_donation" class="text-gray-400 hover:text-white transition">Blood Donation</a></li>
+                        <li><a href="/appointment_schedule" class="text-gray-400 hover:text-white transition">Appointment Scheduler</a></li>
+                        <li><a href="/health_tips" class="text-gray-400 hover:text-white transition">Health Tips</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 4 -->
+                <div>
+                    <h3 class="text-lg font-bold mb-4">Contact Us</h3>
+                    <ul class="space-y-2">
+                        <li class="flex items-start">
+                            <i class="fas fa-map-marker-alt mt-1 mr-2 text-gray-400"></i>
+                            <span class="text-gray-400">123 Medical Street, Healthcare City, HC 12345</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-phone-alt mr-2 text-gray-400"></i>
+                            <span class="text-gray-400">+1 (555) 123-4567</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-envelope mr-2 text-gray-400"></i>
+                            <span class="text-gray-400">info@medidiagnosis.com</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-800 mt-10 pt-6 text-center">
+                <p class="text-gray-400">&copy; 2025 MediDiagnosis. All rights reserved.</p>
+                <div class="mt-4">
+                    <a href="/privacy" class="text-gray-400 hover:text-white transition mx-2">Privacy Policy</a>
+                    <a href="/terms" class="text-gray-400 hover:text-white transition mx-2">Terms of Service</a>
+                    <a href="/cookie" class="text-gray-400 hover:text-white transition mx-2">Cookie Policy</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Mobile menu toggle
+        document.getElementById('menu-toggle').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        });
+    </script>
+</body>
+</html>
